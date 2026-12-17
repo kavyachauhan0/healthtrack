@@ -39,6 +39,8 @@ To install only application dependencies, use `requirements.txt` instead.
 3. Optionally enter an earlier observation time in your local timezone. Blank means now.
 4. Review the table, ordered oldest first. The latest observation appears at the bottom.
 5. Expand **View daily averages** for exact chart values and entry counts.
+6. Use the header's **Dark mode / Light mode** button to change appearance. The
+   preference is remembered in browser storage when available.
 
 A failed save keeps all draft fields. If the response is uncertain, select the
 journal's **Refresh** button to check whether it saved before retrying. A confirmed
@@ -155,7 +157,8 @@ patient ID starts empty; use `demo-patient` after seeding for the sample history
 
 **OpenAI Codex provided substantial assistance** with architecture, application
 code, validation and SQL, interface/CSS/SVG, tests, sample data, CI, documentation,
-and demo preparation. No runtime AI service is used by the application.
+and demo preparation. Codex also implemented the requested light/dark appearance
+toggle. No runtime AI service is used by the application.
 
 Verification during assisted development included 102 Python tests, 15 browser
 tests, a fresh-environment installation, persistence and rollback checks, UTC and

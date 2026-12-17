@@ -7,6 +7,7 @@
   <meta name="description" content="A simple symptom journal. Notice patterns and bring a clearer picture to your next appointment.">
   <title>HealthTrack · Your symptom journal</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
@@ -18,7 +19,10 @@
         <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span>
         HealthTrack<span class="brand-dot">.</span>
       </a>
-      <span class="header-note"><span class="status-dot"></span> A little more in tune</span>
+      <div class="header-actions">
+        <span class="header-note"><span class="status-dot"></span> A little more in tune</span>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark mode" hidden>Dark mode</button>
+      </div>
     </header>
 
     <main id="main">
