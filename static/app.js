@@ -1,7 +1,7 @@
 "use strict";
 
 const $ = (id) => document.getElementById(id);
-const state = { patientId: "patient-001", logs: [], trend: null, loading: false, ready: false };
+const state = { patientId: "patient-001", logs: [], trend: null, loading: false, saving: false, ready: false };
 const shortDate = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" });
 const localTime = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" });
 
@@ -12,18 +12,25 @@ function feedback(message, kind = "error") {
 }
 
 function syncControls() {
-  $("patient-fields").disabled = state.loading;
-  $("refresh-button").disabled = state.loading;
+  const busy = state.loading || state.saving;
+  $("patient-fields").disabled = busy;
+  $("symptom-fields").disabled = busy;
+  $("save-button").disabled = busy || !state.ready;
+  $("clear-button").disabled = busy;
+  $("save-button").textContent = state.saving ? "Saving\u2026" : "Save check-in \u2197";
+  $("refresh-button").disabled = busy;
+  $("symptom-form").setAttribute("aria-busy", String(state.saving));
   $("history-container").setAttribute("aria-busy", String(state.loading));
 }
 
-async function api(url) {
+async function api(url, options = {}) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
   try {
-    const response = await fetch(url, { signal: controller.signal });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "The server could not complete this request.");
+    const response = await fetch(url, { ...options, signal: controller.signal });
+    const data = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(data?.error || "The server could not complete this request. Please try again.");
+    if (!data) throw new Error("The server returned an unreadable response. Please try again.");
     return data;
   } catch (error) {
     if (error.name === "AbortError") throw new Error("The request timed out. Check your connection.");
@@ -78,6 +85,7 @@ async function loadJournal(patientId) {
   state.logs = [];
   state.trend = null;
   $("active-patient").textContent = patientId;
+  $("saving-patient").textContent = patientId;
   $("patient-id").value = patientId;
   feedback("");
   syncControls();
@@ -101,12 +109,86 @@ async function loadJournal(patientId) {
 
 $("patient-form").addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (state.loading) return;
-  await loadJournal($("patient-id").value.trim());
+  if (state.loading || state.saving) return;
+  const patientId = $("patient-id").value.trim();
+  const hasDraft = $("description").value.length > 0 || $("observed-at").value || $("severity").value !== "5";
+  if (patientId !== state.patientId && hasDraft) {
+    feedback("Save or clear your draft before opening a different patient's journal.");
+    return;
+  }
+  await loadJournal(patientId);
 });
 
 $("refresh-button").addEventListener("click", () => {
-  if (!state.loading) loadJournal(state.patientId);
+  if (!state.loading && !state.saving) loadJournal(state.patientId);
+});
+
+$("description").addEventListener("input", () => {
+  $("description").setCustomValidity("");
+  $("character-count").textContent = `${$("description").value.length} / 1000`;
+});
+
+$("severity").addEventListener("input", () => {
+  const unit = document.createElement("span");
+  unit.textContent = "/ 10";
+  $("severity-output").replaceChildren(document.createTextNode(`${$("severity").value} `), unit);
+});
+
+$("observed-at").addEventListener("input", () => $("observed-at").setCustomValidity(""));
+
+function resetDraft() {
+  $("symptom-form").reset();
+  $("description").setCustomValidity("");
+  $("observed-at").setCustomValidity("");
+  $("description").dispatchEvent(new Event("input"));
+  $("severity").dispatchEvent(new Event("input"));
+}
+
+$("clear-button").addEventListener("click", () => {
+  if (state.loading || state.saving) return;
+  resetDraft();
+  feedback("");
+});
+
+$("symptom-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!state.ready || state.loading || state.saving) return;
+  const description = $("description").value.trim();
+  if (!description) {
+    $("description").setCustomValidity("Please describe your symptom.");
+    $("description").reportValidity();
+    return;
+  }
+  const payload = { patient_id: state.patientId, description, severity: Number($("severity").value) };
+  if ($("observed-at").value) {
+    const observed = new Date($("observed-at").value);
+    if (Number.isNaN(observed.getTime()) || observed > new Date()) {
+      $("observed-at").setCustomValidity("Choose a valid date and time that isn't in the future.");
+      $("observed-at").reportValidity();
+      return;
+    }
+    payload.timestamp = observed.toISOString();
+  }
+  state.saving = true;
+  feedback("");
+  syncControls();
+  try {
+    await api("/api/logs", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    resetDraft();
+    const refreshed = await loadJournal(state.patientId);
+    feedback(refreshed
+      ? "Check-in saved. One small step toward a clearer picture."
+      : "Your check-in was saved, but the journal couldn't refresh. Select Refresh to see it.",
+    refreshed ? "success" : "error");
+  } catch (error) {
+    feedback(`${error.message} Your draft is still here. Refresh the journal to check whether it saved before trying again.`);
+  } finally {
+    state.saving = false;
+    syncControls();
+  }
 });
 
 $("local-timezone").textContent = `Times shown in ${Intl.DateTimeFormat().resolvedOptions().timeZone}`;

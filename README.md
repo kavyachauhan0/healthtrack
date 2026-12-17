@@ -6,10 +6,10 @@ averages over the last 30 days.
 
 ## Current checkpoint
 
-**6 of 10 - responsive journal interface.** Open a patient's journal in the
-browser, review its chronological history, and see summary statistics. Patient
-switching, empty histories, and loading errors are handled. The symptom entry
-form and line chart are introduced in checkpoints 7 and 8.
+**7 of 10 - symptom entry form and submission feedback.** Patients can now
+record symptoms in the browser and review their history. The form validates
+inputs, preserves drafts when submission fails, and protects drafts during
+patient switching. The line chart follows in checkpoint 8.
 
 See [the build plan](docs/BUILD_PLAN.md) for the ten implementation checkpoints.
 
@@ -73,14 +73,27 @@ or modify the local patient journal.
 ## Use the journal
 
 1. Open `http://127.0.0.1:5000`. The initial patient ID is `patient-001`.
-2. Enter an existing patient ID and select **Open** to load that journal.
-3. Review the table, ordered oldest first with the latest entry at the bottom.
-4. Select **Refresh** after recording an entry through the API.
+2. Enter a patient ID and select **Open** to load that journal.
+3. Describe a symptom, choose severity from 1 to 10, and optionally enter an
+   earlier observation time in your local timezone. Leave the time blank to use now.
+4. Select **Save check-in**. A confirmed save clears the form and refreshes the
+   history and summary. The table remains ordered oldest first.
+5. Use **Clear** to discard a draft, or **Refresh** to reload the current journal.
 
-At this checkpoint, entries are submitted through the API example below. The
-browser form arrives in checkpoint 7. A patient with no entries sees a clear
-empty state. Loading failures show feedback and allow another attempt with
-Refresh. Patient changes clear the previous journal while the new one loads.
+Blank or whitespace-only descriptions and future observation times are rejected.
+The server validates every submission as well. While saving, form and patient
+controls are disabled to prevent overlapping submissions or patient changes.
+
+A failed submission displays feedback and keeps all draft fields. If the response
+is uncertain, use the journal's **Refresh** button to check whether the entry was
+saved before trying again. A confirmed save followed by a failed refresh is
+reported as saved, with a request to refresh. Requests are never retried
+automatically.
+
+Save or clear an unfinished draft before switching to another patient's journal.
+Drafts remain in memory while the page is open; reloading or closing the browser
+page discards an unsaved draft. A patient with no entries sees an empty state.
+Loading failures display feedback and allow recovery using Refresh.
 
 The overview shows total entries, average severity across the last 30 UTC days,
 and the latest observation date. Table dates and times use the browser's local
@@ -88,12 +101,14 @@ timezone, displayed below the table. On narrow screens, the table scrolls
 horizontally within its panel. Keyboard users can focus that panel to scroll it.
 Descriptions are rendered as plain text.
 
-Browser checks with Microsoft Edge passed for populated and empty journals,
-chronological display, patient switching, summary values, invalid patient input,
-safe text rendering, network failure recovery, and layouts at 1440, 390, and 320
-pixels. Desktop and mobile screenshots were visually inspected. These checks
-used a separate temporary database. The reusable browser regression suite is
-introduced in checkpoint 9.
+Browser checks with Microsoft Edge passed for journal loading, ordering,
+patient switching, empty states, safe text rendering, and mobile layouts at
+1440, 390, and 320 pixels. Form checks covered successful save and reset,
+whitespace and future-time validation, submission locking, historical ordering,
+network and HTTP failures (including HTML server errors), draft protection,
+and recovery after a confirmed save whose refresh failed. Desktop and mobile
+screenshots were visually inspected. Checks used a separate temporary database.
+The reusable browser regression suite is introduced in checkpoint 9.
 
 ## Submit a symptom entry
 
@@ -261,12 +276,12 @@ after release; `IF NOT EXISTS` only initializes missing objects.
 
 ## Interface files
 
-- `templates/index.html`: semantic page structure, patient selector, summary,
-  accessible status feedback, and history table.
+- `templates/index.html`: semantic page structure, patient selector, symptom
+  form, summary, accessible status feedback, and history table.
 - `static/styles.css`: local typography, neutral colours, plum accents, focus
   indicators, and responsive layouts.
-- `static/app.js`: fetches history and summaries, renders patient text safely,
-  and manages loading, empty, and failure states.
+- `static/app.js`: submits validated forms, fetches history and summaries,
+  renders patient text safely, and manages drafts and request states.
 - `static/favicon.svg`: local brand icon.
 
 ## Repository conventions
@@ -281,11 +296,10 @@ after release; `IF NOT EXISTS` only initializes missing objects.
 
 OpenAI Codex was used for planning, repository configuration, the Flask
 application factory, SQLite storage, JSON APIs, input validation, the journal
-interface, automated tests, and documentation. During assisted development,
-all 93 backend tests passed. Browser checks covered journal loading, ordering,
-patient switching, empty states, safe text rendering, failure recovery, and
-responsive layouts. A patient-ID pattern issue found in browser testing and text
-encoding and styling issues found during verification were corrected. Screenshots
-and staged Git contents were inspected. No personal manual review by the
-submitter is claimed here. This section will be updated as implementation and
-verification progress.
+interface and symptom form, automated tests, and documentation. During assisted
+development, all 93 backend tests passed. Browser checks verified successful
+submissions, invalid inputs, network and server failures, draft preservation,
+patient switching, ordering, request locking, recovery, and responsive layouts.
+Desktop/mobile screenshots and staged Git contents were inspected. No personal
+manual review by the submitter is claimed here. This section will be updated as
+implementation and verification progress.

@@ -41,13 +41,35 @@
       </section>
 
       <p id="feedback" class="feedback" role="status" aria-live="polite" hidden></p>
-      <noscript><p class="feedback" data-kind="error">Please enable JavaScript to view your journal.</p></noscript>
+      <noscript><p class="feedback" data-kind="error">Please enable JavaScript to save check-ins and view your journal.</p></noscript>
 
       <section class="overview" aria-label="Journal summary">
         <div class="stat"><span class="stat-label">Entries logged <span class="stat-detail">· all time</span></span><strong id="total-entries">—</strong></div>
         <div class="stat"><span class="stat-label">Average severity <span class="stat-detail">· last 30 days, UTC</span></span><strong><span id="average-severity">—</span><span class="stat-unit"> / 10</span></strong></div>
         <div class="stat"><span class="stat-label">Last check-in <span class="stat-detail">· local time</span></span><strong id="last-entry" class="stat-date">—</strong></div>
       </section>
+
+        <section class="panel entry-panel" aria-labelledby="entry-title">
+          <div class="section-heading"><div><p class="eyebrow">A MOMENT FOR YOU</p><h2 id="entry-title">How are you feeling?</h2></div><span class="decorative-plus" aria-hidden="true">+</span></div>
+          <form id="symptom-form">
+            <fieldset id="symptom-fields">
+              <div class="description-group"><label for="description">What's on your mind?</label>
+              <textarea id="description" name="description" rows="3" maxlength="1000" required placeholder="A headache, a little tiredness… describe what you're noticing." aria-describedby="description-help"></textarea>
+              <p id="description-help" class="field-footnote"><span>A few words is all it takes.</span><span id="character-count">0 / 1000</span></p>
+
+              </div><div class="intensity-group"><div class="severity-heading"><label for="severity">How intense is it?</label><output id="severity-output" for="severity">5 <span>/ 10</span></output></div>
+              <input id="severity" name="severity" type="range" min="1" max="10" step="1" value="5" aria-describedby="severity-help">
+              <div id="severity-help" class="range-labels"><span>1 · Mild</span><span>10 · Severe</span></div>
+
+              <label class="time-label" for="observed-at">When did you notice it? <span class="optional">optional</span></label>
+              <input id="observed-at" name="timestamp" type="datetime-local" aria-describedby="time-help">
+              <p id="time-help" class="helper">Leave blank to use now. Enter earlier times in your local timezone.</p>
+              </div>
+            </fieldset>
+            <div class="form-actions"><button id="save-button" class="button save-button" type="submit" disabled>Save check-in <span aria-hidden="true">↗</span></button><button id="clear-button" class="button-text" type="button">Clear</button></div>
+            <p class="save-note">Saving to <strong id="saving-patient">patient-001</strong></p>
+          </form>
+        </section>
 
       <section class="panel history-panel" aria-labelledby="history-title">
         <div class="section-heading history-heading"><div><p class="eyebrow">ONE ENTRY AT A TIME</p><h2 id="history-title">Your check-ins <span id="history-count" class="count-badge">0</span></h2><p class="journal-context">Journal for <strong id="active-patient">patient-001</strong></p></div><button id="refresh-button" class="button-text" type="button">↻ <span>Refresh</span></button></div>

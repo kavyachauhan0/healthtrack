@@ -12,7 +12,7 @@ the implementation checkpoints rather than manufactured timestamps or file count
 | 4 | Patient history API with chronological ordering | 13 history tests passed; 79 tests passed overall | Complete |
 | 5 | Thirty-day daily average API | 14 trends tests passed; 93 tests passed overall | Complete |
 | 6 | Responsive journal layout, patient selection, and history table | 93 backend tests passed; Edge browser checks and desktop/mobile visual inspection passed | Complete |
-| 7 | Symptom form, submission feedback, and draft preservation | Successful save, invalid inputs, and failed submission checks | Pending |
+| 7 | Symptom form, submission feedback, and draft preservation | 93 backend tests passed; Edge form, failure recovery, and mobile checks passed | Complete |
 | 8 | Severity line chart and accessible daily averages table | Compare chart values with API output; check mobile layout | Pending |
 | 9 | Browser regression tests and security hardening | Full API and browser suites, safe text rendering, and error recovery | Pending |
 | 10 | Final README, API examples, decisions, AI disclosure, and demo guide | Reproduce setup instructions and review every assessment requirement | Pending |

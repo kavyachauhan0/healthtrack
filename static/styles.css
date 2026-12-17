@@ -128,3 +128,30 @@ table { width: 100%; border-collapse: collapse; text-align: left; }
 @media (prefers-reduced-motion: reduce) { button { transition: none; } }
 .journal-context { margin: 10px 0 0; font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
 .journal-context strong { font-weight: 500; color: var(--accent); }
+
+/* Symptom entry form */
+textarea { font: inherit; width: 100%; border: 1px solid #dcded4; border-radius: 9px; background: var(--white); color: var(--ink); padding: 12px 13px; resize: vertical; min-height: 160px; line-height: 1.6; font-size: 14px; }
+.entry-panel { margin-bottom: 24px; }
+#symptom-fields { display: grid; grid-template-columns: 1.25fr 1fr; gap: 28px; }
+.description-group, .intensity-group { min-width: 0; }
+.decorative-plus { font-size: 24px; color: var(--accent); font-weight: 300; }
+.field-footnote { display: flex; justify-content: space-between; gap: 8px; font-size: 10px; color: var(--muted); margin: 7px 0 0; }
+.severity-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.severity-heading label { margin: 0; }
+output { background: var(--accent-soft); color: var(--accent); font-size: 19px; padding: 5px 11px; border-radius: 8px; min-width: 67px; text-align: center; font-variant-numeric: tabular-nums; }
+output span { font-size: 11px; }
+input[type="range"] { accent-color: var(--accent); width: 100%; height: 22px; margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.range-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-top: 4px; }
+.time-label { margin-top: 25px; }
+.optional { color: var(--muted); font-size: 10px; font-weight: 400; margin-left: 5px; }
+input[type="datetime-local"] { font-size: 12px; min-width: 0; min-height: 42px; }
+.form-actions { display: flex; align-items: center; gap: 22px; margin-top: 24px; }
+.save-button { min-width: 220px; justify-content: space-between; padding: 13px 17px; }
+.save-note { font-size: 10px; color: var(--muted); margin: 12px 0 0; overflow-wrap: anywhere; }
+.save-note strong { font-weight: 500; color: var(--accent); }
+@media (max-width: 720px) {
+  #symptom-fields { grid-template-columns: 1fr; gap: 24px; }
+  textarea { min-height: 110px; }
+  .form-actions { gap: 15px; }
+  .save-button { min-width: 0; flex: 1; }
+}
