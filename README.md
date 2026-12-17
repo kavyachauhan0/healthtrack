@@ -6,10 +6,10 @@ averages over the last 30 days.
 
 ## Current checkpoint
 
-**4 of 10 - patient history API.** Entries can now be saved and retrieved for
-one patient in ascending timestamp order. All three mandatory database/API
-requirements are implemented and tested. Trends and the browser interface arrive
-in the following checkpoints.
+**5 of 10 - thirty-day severity averages API.** Entries can be saved,
+retrieved in chronological order, and summarized into daily averages for the
+last 30 UTC calendar days. The backend is ready for the browser interface and
+chart in the next checkpoints.
 
 See [the build plan](docs/BUILD_PLAN.md) for the ten implementation checkpoints.
 
@@ -53,10 +53,9 @@ avoids changing PowerShell execution policy or activating the environment.
 ```
 
 The server uses `http://127.0.0.1:5000` and creates
-`instance/healthtrack.sqlite3` automatically. At checkpoint 4, submission and
-history APIs are available, but the browser interface has not been added yet;
-visiting `/` still returns 404. Use the API examples below to save and retrieve
-entries.
+`instance/healthtrack.sqlite3` automatically. At checkpoint 5, submission,
+history, and trends APIs are available. The browser interface has not been added
+yet; visiting `/` still returns 404. Use the API examples below to try the backend.
 
 Run the current automated tests in another terminal:
 
@@ -64,12 +63,12 @@ Run the current automated tests in another terminal:
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-The suite has **79 passing tests**: 22 database tests, 44 submission API
-tests, and 13 history tests. Coverage includes storage, validation, rollback,
-connection cleanup, five uniquely timestamped logs surviving a restart,
-chronological ordering, tied timestamps, patient filtering, empty histories,
-and safe database errors. Tests use disposable SQLite files and never read or
-modify the local patient journal.
+The suite has **93 passing tests**: 22 database tests, 44 submission API
+tests, 13 history tests, and 14 trends tests. Coverage includes storage,
+validation, rollback, persistence across restarts, chronological ordering,
+patient filtering, UTC calendar windows, leap years, daily and overall averages,
+missing days, and safe errors. Tests use disposable SQLite files and never read
+or modify the local patient journal.
 
 ## Submit a symptom entry
 
@@ -171,10 +170,51 @@ test submits five entries with distinct timestamps out of order, adds another
 patient's entry, restarts the application, and verifies the complete sorted
 response and patient filtering.
 
+## Retrieve daily severity averages
+
+`GET /api/patients/<patient_id>/trends` provides data for the upcoming chart:
+
+```powershell
+$trend = Invoke-RestMethod -Uri "http://127.0.0.1:5000/api/patients/patient-001/trends"
+$trend.days | Format-Table date, average_severity, count
+```
+
+The response is HTTP 200 with these fields:
+
+| Field | Meaning |
+| --- | --- |
+| `patient_id` | The requested patient ID |
+| `timezone` | `UTC`, the timezone used to group entries into days |
+| `days` | Exactly 30 objects, ordered from earliest date to today |
+| `count` | Total number of entries inside the 30-day window |
+| `average_severity` | Average across those entries, rounded to two decimals; `null` if empty |
+
+Each object in `days` has this shape:
+
+```json
+{"date": "2026-12-17", "average_severity": 5.0, "count": 2}
+```
+
+The window covers today and the preceding 29 **UTC calendar dates**. Its start is
+inclusive midnight on the first date; its end is exclusive midnight after today.
+Only the requested patient's entries within this window are included.
+
+A daily average is the sum of that day's severities divided by its entry count.
+For example, severities 2 and 8 on one day produce an average of 5. Days without
+entries have `average_severity: null` and `count: 0`. The chart can show these as
+missing data. The overall average uses total severity divided by total entries,
+so days with more entries contribute proportionally. Averages are rounded only
+when building the response.
+
+An unknown valid patient ID returns 30 empty days with count 0 and a null overall
+average. Invalid IDs return HTTP 400; database failures return HTTP 503 with a
+safe JSON error. The visualization itself is added in checkpoint 8.
+
 ## Database design
 
 - `app.py`: `create_app()` configures Flask, initializes storage, and registers
-  submission and history routes plus JSON error handlers. Tests use a separate database.
+  submission, history, and trends routes plus JSON error handlers. Tests use a
+  separate database.
 - `validation.py`: validates and normalizes request fields before any writes.
 - `schema.sql`: one `symptom_logs` table with an integer primary key, patient ID,
   description, severity, and timestamp. `NOT NULL` and `CHECK` constraints protect
@@ -183,7 +223,8 @@ response and patient filtering.
 - `db.py`: opens one SQLite connection per application context and closes it
   automatically at teardown. Flask creates that context for each request.
   Schema initialization uses `IF NOT EXISTS` and preserves existing entries.
-  Storage helpers insert entries atomically and retrieve ordered patient history.
+  Storage helpers insert entries atomically, retrieve ordered patient history,
+  and calculate daily averages using SQLite aggregation.
 - `tests/`: pytest fixtures create isolated databases and verify storage behavior.
 
 Timestamps use fixed-width UTC ISO 8601 text, for example
@@ -204,10 +245,10 @@ after release; `IF NOT EXISTS` only initializes missing objects.
 ## AI usage
 
 OpenAI Codex was used for planning, repository configuration, the Flask
-application factory, SQLite storage, submission and history APIs, input
+application factory, SQLite storage, submission/history/trends APIs, input
 validation, automated tests, and documentation. During assisted development,
-all 79 tests were executed successfully, covering persistence, rollback, invalid
-requests, timestamp normalization, ordered patient history, patient filtering,
-parameterized queries, and database error responses. Staged Git contents were
-also inspected. No personal manual review by the submitter is claimed here.
+all 93 tests were executed successfully, covering persistence, rollback, invalid
+requests, ordered patient history, patient filtering, UTC calendar boundaries,
+daily averages, missing days, and database error responses. Staged Git contents
+were also inspected. No personal manual review by the submitter is claimed here.
 This section will be updated as implementation and verification progress.

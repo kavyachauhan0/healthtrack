@@ -1,7 +1,7 @@
 """SQLite connection lifecycle and timestamp normalization."""
 
 import sqlite3
-from datetime import timezone
+from datetime import datetime, time, timedelta, timezone
 from pathlib import Path
 
 from flask import current_app, g
@@ -61,3 +61,33 @@ def get_logs(patient_id):
         (patient_id,),
     ).fetchall()
     return [dict(row) for row in rows]
+
+
+def get_trends(patient_id, today=None):
+    """Average severity per UTC calendar day, including today and 29 days before it."""
+    today = today or datetime.now(timezone.utc).date()
+    first_day = today - timedelta(days=29)
+    start = utc_timestamp(datetime.combine(first_day, time.min, tzinfo=timezone.utc))
+    end = utc_timestamp(datetime.combine(today + timedelta(days=1), time.min, tzinfo=timezone.utc))
+    rows = get_db().execute(
+        "SELECT substr(timestamp, 1, 10) AS date, AVG(severity) AS average_severity, "
+        "COUNT(*) AS count, SUM(severity) AS total FROM symptom_logs "
+        "WHERE patient_id = ? AND timestamp >= ? AND timestamp < ? "
+        "GROUP BY substr(timestamp, 1, 10) ORDER BY date ASC",
+        (patient_id, start, end),
+    ).fetchall()
+    by_date = {row["date"]: row for row in rows}
+    days = []
+    for offset in range(30):
+        day = (first_day + timedelta(days=offset)).isoformat()
+        row = by_date.get(day)
+        days.append({
+            "date": day,
+            "average_severity": round(row["average_severity"], 2) if row else None,
+            "count": row["count"] if row else 0,
+        })
+
+    count = sum(row["count"] for row in rows)
+    # Calculate the overall average from entries, not an average of daily averages.
+    average = round(sum(row["total"] for row in rows) / count, 2) if count else None
+    return {"days": days, "count": count, "average_severity": average, "timezone": "UTC"}

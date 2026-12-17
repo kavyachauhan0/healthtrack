@@ -41,6 +41,14 @@ def create_app(test_config=None):
             return jsonify(error=str(error)), 400
         return jsonify(patient_id=patient_id, logs=db.get_logs(patient_id))
 
+    @app.get("/api/patients/<patient_id>/trends")
+    def trends(patient_id):
+        try:
+            patient_id = validate_patient_id(patient_id)
+        except ValueError as error:
+            return jsonify(error=str(error)), 400
+        return jsonify(patient_id=patient_id, **db.get_trends(patient_id))
+
     @app.errorhandler(HTTPException)
     def http_error(error):
         if request.path.startswith("/api/"):
