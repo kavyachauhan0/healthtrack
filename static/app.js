@@ -5,6 +5,8 @@ const state = { patientId: "patient-001", logs: [], trend: null, loading: false,
 const shortDate = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" });
 const localTime = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" });
 
+const utcDay = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
+
 function feedback(message, kind = "error") {
   $("feedback").textContent = message;
   $("feedback").dataset.kind = kind;
@@ -21,6 +23,7 @@ function syncControls() {
   $("refresh-button").disabled = busy;
   $("symptom-form").setAttribute("aria-busy", String(state.saving));
   $("history-container").setAttribute("aria-busy", String(state.loading));
+  $("chart-container").setAttribute("aria-busy", String(state.loading));
 }
 
 async function api(url, options = {}) {
@@ -78,6 +81,68 @@ function renderHistory() {
   $("empty-copy").textContent = state.loading ? "Your check-ins will appear here." : state.ready ? "Your recorded check-ins will appear here." : "Check your connection, then select Refresh.";
 }
 
+function svgElement(tag, attributes = {}, content) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  if (content !== undefined) node.textContent = content;
+  return node;
+}
+
+function renderChart() {
+  const chart = $("trend-chart");
+  const days = state.trend?.days || [];
+  const recorded = days.map((day, index) => ({ ...day, index })).filter((day) => day.count > 0);
+  chart.replaceChildren(
+    svgElement("title", { id: "chart-title" }, "Average symptom severity over the last 30 days"),
+    svgElement("desc", { id: "chart-description" }, state.loading ? "Loading daily severity averages."
+      : !state.ready ? "Daily severity averages could not be loaded. Select Refresh to try again."
+      : recorded.length ? `${recorded.length} recorded days. Averages range from ${Math.min(...recorded.map((d) => d.average_severity))} to ${Math.max(...recorded.map((d) => d.average_severity))}. Dates use UTC. Dashed lines bridge days with no entries; those days have no value. Exact values appear in View daily averages.`
+      : "No recorded days to display. Days without entries have no severity value.")
+  );
+  const left = 30, right = 582, top = 18, bottom = 218;
+  const x = (index) => left + (index / 29) * (right - left);
+  const y = (severity) => bottom - ((severity - 1) / 9) * (bottom - top);
+  for (const value of [1, 4, 7, 10]) {
+    chart.append(svgElement("line", { x1: left, y1: y(value), x2: right, y2: y(value), class: "chart-grid" }));
+    chart.append(svgElement("text", { x: 8, y: y(value) + 4, class: "chart-label" }, value));
+  }
+  for (const index of [0, 7, 14, 21, 29]) {
+    if (!days[index]) continue;
+    chart.append(svgElement("text", { x: x(index), y: 248, "text-anchor": index === 0 ? "start" : index === 29 ? "end" : "middle", class: "chart-label" }, utcDay.format(new Date(`${days[index].date}T00:00:00Z`))));
+  }
+  for (let index = 1; index < recorded.length; index++) {
+    const previous = recorded[index - 1], current = recorded[index];
+    chart.append(svgElement("line", {
+      x1: x(previous.index), y1: y(previous.average_severity),
+      x2: x(current.index), y2: y(current.average_severity),
+      class: current.index === previous.index + 1 ? "chart-line" : "chart-bridge",
+    }));
+  }
+  for (const day of recorded) {
+    const point = svgElement("circle", { cx: x(day.index), cy: y(day.average_severity), r: 4.5, class: "chart-point" });
+    point.append(svgElement("title", {}, `${day.date} UTC: ${day.average_severity} / 10 (${day.count} ${day.count === 1 ? "entry" : "entries"})`));
+    chart.append(point);
+  }
+  $("chart-empty").hidden = recorded.length > 0;
+  $("chart-empty").textContent = state.loading ? "Loading your trend..."
+    : !state.ready ? "Your trend couldn't be loaded. Select Refresh to try again."
+    : "No check-ins in the last 30 days. Your first entry is a good place to start.";
+  $("chart-caption").textContent = "Daily averages use UTC dates. Dots are recorded days; dashed lines bridge days without entries, which have no value.";
+  const daily = $("daily-body");
+  daily.replaceChildren();
+  for (const day of recorded) {
+    const row = document.createElement("tr");
+    cell(row, day.date);
+    cell(row, day.average_severity.toFixed(2));
+    cell(row, day.count);
+    daily.append(row);
+  }
+  $("daily-empty").hidden = recorded.length > 0;
+  $("daily-empty").textContent = state.loading ? "Loading daily averages..."
+    : !state.ready ? "Daily averages couldn't be loaded."
+    : "No recorded days yet.";
+}
+
 async function loadJournal(patientId) {
   state.patientId = patientId;
   state.loading = true;
@@ -90,6 +155,7 @@ async function loadJournal(patientId) {
   feedback("");
   syncControls();
   renderHistory();
+  renderChart();
   try {
     const base = `/api/patients/${encodeURIComponent(patientId)}`;
     const [history, trend] = await Promise.all([api(`${base}/logs`), api(`${base}/trends`)]);
@@ -104,6 +170,7 @@ async function loadJournal(patientId) {
     state.loading = false;
     syncControls();
     renderHistory();
+    renderChart();
   }
 }
 

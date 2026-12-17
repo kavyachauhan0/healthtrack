@@ -6,10 +6,11 @@ averages over the last 30 days.
 
 ## Current checkpoint
 
-**7 of 10 - symptom entry form and submission feedback.** Patients can now
-record symptoms in the browser and review their history. The form validates
-inputs, preserves drafts when submission fails, and protects drafts during
-patient switching. The line chart follows in checkpoint 8.
+**8 of 10 - severity chart and daily averages.** Patients can record
+symptoms, review chronological history, and visualize daily severity over the
+last 30 UTC dates. An accessible daily averages table provides exact values.
+All requested functional features are implemented; regression tests, hardening,
+and final submission documentation remain in checkpoints 9 and 10.
 
 See [the build plan](docs/BUILD_PLAN.md) for the ten implementation checkpoints.
 
@@ -101,14 +102,24 @@ timezone, displayed below the table. On narrow screens, the table scrolls
 horizontally within its panel. Keyboard users can focus that panel to scroll it.
 Descriptions are rendered as plain text.
 
+The **Your last 30 days** chart shows one dot per recorded UTC day, at that
+day's average severity on the 1-10 scale. Solid lines connect consecutive recorded
+days; dashed lines bridge days without entries. Missing days have no plotted
+value. Hover over a dot for its date, average, and entry count, or expand
+**View daily averages** for the same values in a keyboard-accessible table.
+The table lists recorded days only. The chart updates after a confirmed save and
+shows explicit loading, empty, and failure states.
+
 Browser checks with Microsoft Edge passed for journal loading, ordering,
 patient switching, empty states, safe text rendering, and mobile layouts at
-1440, 390, and 320 pixels. Form checks covered successful save and reset,
-whitespace and future-time validation, submission locking, historical ordering,
-network and HTTP failures (including HTML server errors), draft protection,
-and recovery after a confirmed save whose refresh failed. Desktop and mobile
-screenshots were visually inspected. Checks used a separate temporary database.
-The reusable browser regression suite is introduced in checkpoint 9.
+1440, 390, and 320 pixels. Form checks covered valid saves, invalid inputs,
+request locking, historical ordering, network and HTTP failures, draft
+preservation, and recovery. Chart checks compared plotted positions, point
+labels, daily table values, and counts with the API; they also covered missing
+days, single-day and older histories, refresh after saving, and error recovery.
+Desktop and mobile screenshots were visually inspected. Checks used a separate
+temporary database. The reusable browser regression suite is introduced in
+checkpoint 9.
 
 ## Submit a symptom entry
 
@@ -212,7 +223,7 @@ response and patient filtering.
 
 ## Retrieve daily severity averages
 
-`GET /api/patients/<patient_id>/trends` provides data for the upcoming chart:
+`GET /api/patients/<patient_id>/trends` provides the data displayed in the chart:
 
 ```powershell
 $trend = Invoke-RestMethod -Uri "http://127.0.0.1:5000/api/patients/patient-001/trends"
@@ -241,14 +252,13 @@ Only the requested patient's entries within this window are included.
 
 A daily average is the sum of that day's severities divided by its entry count.
 For example, severities 2 and 8 on one day produce an average of 5. Days without
-entries have `average_severity: null` and `count: 0`. The chart can show these as
-missing data. The overall average uses total severity divided by total entries,
+entries have `average_severity: null` and `count: 0`. The chart leaves these days without a plotted value. The overall average uses total severity divided by total entries,
 so days with more entries contribute proportionally. Averages are rounded only
 when building the response.
 
 An unknown valid patient ID returns 30 empty days with count 0 and a null overall
 average. Invalid IDs return HTTP 400; database failures return HTTP 503 with a
-safe JSON error. The visualization itself is added in checkpoint 8.
+safe JSON error. The browser renders these daily values directly using SVG.
 
 ## Database design
 
@@ -277,11 +287,12 @@ after release; `IF NOT EXISTS` only initializes missing objects.
 ## Interface files
 
 - `templates/index.html`: semantic page structure, patient selector, symptom
-  form, summary, accessible status feedback, and history table.
+  form, summary, chart, daily averages table, status feedback, and history.
 - `static/styles.css`: local typography, neutral colours, plum accents, focus
   indicators, and responsive layouts.
 - `static/app.js`: submits validated forms, fetches history and summaries,
-  renders patient text safely, and manages drafts and request states.
+  draws the SVG chart, renders patient text safely, and manages drafts and
+  request states. No charting library is needed for this small 30-day plot.
 - `static/favicon.svg`: local brand icon.
 
 ## Repository conventions
@@ -296,10 +307,11 @@ after release; `IF NOT EXISTS` only initializes missing objects.
 
 OpenAI Codex was used for planning, repository configuration, the Flask
 application factory, SQLite storage, JSON APIs, input validation, the journal
-interface and symptom form, automated tests, and documentation. During assisted
-development, all 93 backend tests passed. Browser checks verified successful
-submissions, invalid inputs, network and server failures, draft preservation,
-patient switching, ordering, request locking, recovery, and responsive layouts.
-Desktop/mobile screenshots and staged Git contents were inspected. No personal
-manual review by the submitter is claimed here. This section will be updated as
-implementation and verification progress.
+interface, symptom form, SVG chart, automated tests, and documentation. During
+assisted development, all 93 backend tests passed. Browser checks verified
+submissions, invalid inputs, network/server failures, drafts, patient switching,
+ordering, recovery, and responsive layouts. Chart points and the daily averages
+table were compared with API values; empty, single-day, missing-day, and older
+histories were checked. Screenshots and staged Git contents were inspected.
+No personal manual review by the submitter is claimed here. This section will
+be updated as implementation and verification progress.

@@ -49,6 +49,7 @@
         <div class="stat"><span class="stat-label">Last check-in <span class="stat-detail">· local time</span></span><strong id="last-entry" class="stat-date">—</strong></div>
       </section>
 
+      <div class="journal-grid">
         <section class="panel entry-panel" aria-labelledby="entry-title">
           <div class="section-heading"><div><p class="eyebrow">A MOMENT FOR YOU</p><h2 id="entry-title">How are you feeling?</h2></div><span class="decorative-plus" aria-hidden="true">+</span></div>
           <form id="symptom-form">
@@ -70,6 +71,21 @@
             <p class="save-note">Saving to <strong id="saving-patient">patient-001</strong></p>
           </form>
         </section>
+
+        <section class="panel trend-panel" aria-labelledby="trend-title">
+          <div class="section-heading"><div><p class="eyebrow">THE BIGGER PICTURE</p><h2 id="trend-title">Your last 30 days</h2></div><span class="badge">Daily average</span></div>
+          <div class="chart-legend"><span class="legend-dot"></span> Symptom severity <span class="chart-scale">1–10 scale</span></div>
+          <div id="chart-container" class="chart-container" aria-busy="true">
+            <svg id="trend-chart" viewBox="0 0 600 260" role="img" aria-labelledby="chart-title" aria-describedby="chart-description">
+              <title id="chart-title">Average symptom severity over the last 30 days</title>
+              <desc id="chart-description">Loading journal.</desc>
+            </svg>
+            <p id="chart-empty" class="chart-empty" hidden>No check-ins in the last 30 days.<br><span>Your first entry is a good place to start.</span></p>
+          </div>
+          <p id="chart-caption" class="chart-caption">Daily averages use UTC dates. Days without entries have no value.</p>
+          <details class="daily-details"><summary>View daily averages</summary><div class="daily-table-wrap"><table class="daily-table"><caption class="sr-only">Recorded daily averages in UTC</caption><thead><tr><th scope="col">Date (UTC)</th><th scope="col">Average / 10</th><th scope="col">Entries</th></tr></thead><tbody id="daily-body"></tbody></table><p id="daily-empty" class="helper">No recorded days yet.</p></div></details>
+        </section>
+      </div>
 
       <section class="panel history-panel" aria-labelledby="history-title">
         <div class="section-heading history-heading"><div><p class="eyebrow">ONE ENTRY AT A TIME</p><h2 id="history-title">Your check-ins <span id="history-count" class="count-badge">0</span></h2><p class="journal-context">Journal for <strong id="active-patient">patient-001</strong></p></div><button id="refresh-button" class="button-text" type="button">↻ <span>Refresh</span></button></div>
