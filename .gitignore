@@ -1,0 +1,36 @@
+# Local Python environment and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Local journals and database files
+instance/
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+
+# Secrets and machine-specific configuration
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+
+# Optional browser tooling and generated reports
+node_modules/
+.npm-cache/
+test-results/
+playwright-report/
+.coverage
+htmlcov/
+coverage/
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
