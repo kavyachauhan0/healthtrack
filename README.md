@@ -6,10 +6,10 @@ averages over the last 30 days.
 
 ## Current checkpoint
 
-**5 of 10 - thirty-day severity averages API.** Entries can be saved,
-retrieved in chronological order, and summarized into daily averages for the
-last 30 UTC calendar days. The backend is ready for the browser interface and
-chart in the next checkpoints.
+**6 of 10 - responsive journal interface.** Open a patient's journal in the
+browser, review its chronological history, and see summary statistics. Patient
+switching, empty histories, and loading errors are handled. The symptom entry
+form and line chart are introduced in checkpoints 7 and 8.
 
 See [the build plan](docs/BUILD_PLAN.md) for the ten implementation checkpoints.
 
@@ -53,9 +53,9 @@ avoids changing PowerShell execution policy or activating the environment.
 ```
 
 The server uses `http://127.0.0.1:5000` and creates
-`instance/healthtrack.sqlite3` automatically. At checkpoint 5, submission,
-history, and trends APIs are available. The browser interface has not been added
-yet; visiting `/` still returns 404. Use the API examples below to try the backend.
+`instance/healthtrack.sqlite3` automatically. Open `http://127.0.0.1:5000` in
+your browser to view the journal. The interface and APIs share the same server;
+there is no frontend build command or external asset download.
 
 Run the current automated tests in another terminal:
 
@@ -69,6 +69,31 @@ validation, rollback, persistence across restarts, chronological ordering,
 patient filtering, UTC calendar windows, leap years, daily and overall averages,
 missing days, and safe errors. Tests use disposable SQLite files and never read
 or modify the local patient journal.
+
+## Use the journal
+
+1. Open `http://127.0.0.1:5000`. The initial patient ID is `patient-001`.
+2. Enter an existing patient ID and select **Open** to load that journal.
+3. Review the table, ordered oldest first with the latest entry at the bottom.
+4. Select **Refresh** after recording an entry through the API.
+
+At this checkpoint, entries are submitted through the API example below. The
+browser form arrives in checkpoint 7. A patient with no entries sees a clear
+empty state. Loading failures show feedback and allow another attempt with
+Refresh. Patient changes clear the previous journal while the new one loads.
+
+The overview shows total entries, average severity across the last 30 UTC days,
+and the latest observation date. Table dates and times use the browser's local
+timezone, displayed below the table. On narrow screens, the table scrolls
+horizontally within its panel. Keyboard users can focus that panel to scroll it.
+Descriptions are rendered as plain text.
+
+Browser checks with Microsoft Edge passed for populated and empty journals,
+chronological display, patient switching, summary values, invalid patient input,
+safe text rendering, network failure recovery, and layouts at 1440, 390, and 320
+pixels. Desktop and mobile screenshots were visually inspected. These checks
+used a separate temporary database. The reusable browser regression suite is
+introduced in checkpoint 9.
 
 ## Submit a symptom entry
 
@@ -234,6 +259,16 @@ before writing them; database constraints provide an additional layer of
 protection. Schema migrations would be needed if the table structure changes
 after release; `IF NOT EXISTS` only initializes missing objects.
 
+## Interface files
+
+- `templates/index.html`: semantic page structure, patient selector, summary,
+  accessible status feedback, and history table.
+- `static/styles.css`: local typography, neutral colours, plum accents, focus
+  indicators, and responsive layouts.
+- `static/app.js`: fetches history and summaries, renders patient text safely,
+  and manages loading, empty, and failure states.
+- `static/favicon.svg`: local brand icon.
+
 ## Repository conventions
 
 - Make one focused commit per implementation checkpoint and validate its changes.
@@ -245,10 +280,12 @@ after release; `IF NOT EXISTS` only initializes missing objects.
 ## AI usage
 
 OpenAI Codex was used for planning, repository configuration, the Flask
-application factory, SQLite storage, submission/history/trends APIs, input
-validation, automated tests, and documentation. During assisted development,
-all 93 tests were executed successfully, covering persistence, rollback, invalid
-requests, ordered patient history, patient filtering, UTC calendar boundaries,
-daily averages, missing days, and database error responses. Staged Git contents
-were also inspected. No personal manual review by the submitter is claimed here.
-This section will be updated as implementation and verification progress.
+application factory, SQLite storage, JSON APIs, input validation, the journal
+interface, automated tests, and documentation. During assisted development,
+all 93 backend tests passed. Browser checks covered journal loading, ordering,
+patient switching, empty states, safe text rendering, failure recovery, and
+responsive layouts. A patient-ID pattern issue found in browser testing and text
+encoding and styling issues found during verification were corrected. Screenshots
+and staged Git contents were inspected. No personal manual review by the
+submitter is claimed here. This section will be updated as implementation and
+verification progress.

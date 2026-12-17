@@ -1,9 +1,9 @@
-"""Create the application and expose the symptom entry API."""
+"""Create the symptom journal web application and JSON API."""
 
 import sqlite3
 from pathlib import Path
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 
 import db
@@ -21,6 +21,10 @@ def create_app(test_config=None):
 
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)
     db.init_app(app)
+
+    @app.get("/")
+    def index():
+        return render_template("index.html")
 
     @app.post("/api/logs")
     def create_log():

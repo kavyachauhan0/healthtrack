@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4f0">
+  <meta name="description" content="A simple symptom journal. Notice patterns and bring a clearer picture to your next appointment.">
+  <title>HealthTrack · Your symptom journal</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to journal</a>
+  <div class="shell">
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="HealthTrack home">
+        <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span>
+        HealthTrack<span class="brand-dot">.</span>
+      </a>
+      <span class="header-note"><span class="status-dot"></span> A little more in tune</span>
+    </header>
+
+    <main id="main">
+      <section class="intro" aria-labelledby="page-title">
+        <div>
+          <p class="eyebrow">YOUR PERSONAL HEALTH JOURNAL</p>
+          <h1 id="page-title">Your health,<br><em>in view.</em></h1>
+          <p class="intro-copy">Small check-ins. A clearer picture. <br>Notice how you feel, one entry at a time.</p>
+        </div>
+        <form id="patient-form" class="patient-card">
+          <fieldset id="patient-fields">
+            <label class="eyebrow" for="patient-id">CURRENT JOURNAL</label>
+            <div class="patient-input-row">
+              <input id="patient-id" name="patient_id" value="patient-001" required maxlength="64" pattern="[A-Za-z0-9_\-]{1,64}" spellcheck="false" autocomplete="off" aria-describedby="patient-help">
+              <button class="button button-small" type="submit">Open <span aria-hidden="true">↗</span></button>
+            </div>
+            <p id="patient-help" class="helper">Use the same patient ID to return to a journal.</p>
+          </fieldset>
+        </form>
+      </section>
+
+      <p id="feedback" class="feedback" role="status" aria-live="polite" hidden></p>
+      <noscript><p class="feedback" data-kind="error">Please enable JavaScript to view your journal.</p></noscript>
+
+      <section class="overview" aria-label="Journal summary">
+        <div class="stat"><span class="stat-label">Entries logged <span class="stat-detail">· all time</span></span><strong id="total-entries">—</strong></div>
+        <div class="stat"><span class="stat-label">Average severity <span class="stat-detail">· last 30 days, UTC</span></span><strong><span id="average-severity">—</span><span class="stat-unit"> / 10</span></strong></div>
+        <div class="stat"><span class="stat-label">Last check-in <span class="stat-detail">· local time</span></span><strong id="last-entry" class="stat-date">—</strong></div>
+      </section>
+
+      <section class="panel history-panel" aria-labelledby="history-title">
+        <div class="section-heading history-heading"><div><p class="eyebrow">ONE ENTRY AT A TIME</p><h2 id="history-title">Your check-ins <span id="history-count" class="count-badge">0</span></h2><p class="journal-context">Journal for <strong id="active-patient">patient-001</strong></p></div><button id="refresh-button" class="button-text" type="button">↻ <span>Refresh</span></button></div>
+        <div class="table-scroll" id="history-container" aria-busy="true" tabindex="0" role="region" aria-label="Symptom history; scroll horizontally on small screens">
+          <table class="history-table"><caption class="sr-only">Symptom history, oldest first. Dates and times are displayed in your local timezone.</caption><thead><tr><th scope="col">DATE & TIME</th><th scope="col">WHAT YOU NOTICED</th><th scope="col">SEVERITY</th></tr></thead><tbody id="history-body"></tbody></table>
+          <div id="history-empty" class="history-empty"><span class="empty-icon" aria-hidden="true">✳</span><h3 id="empty-title">Opening your journal…</h3><p id="empty-copy">Your check-ins will appear here.</p></div>
+        </div>
+        <div class="table-footer"><span>Oldest first. Your latest check-in appears at the bottom.</span><span id="local-timezone"></span></div>
+      </section>
+    </main>
+
+    <footer class="site-footer"><span>HealthTrack<span class="brand-dot">.</span> <span class="footer-tagline">A little clarity, every day.</span></span><span>Bring your journal to your next appointment.</span></footer>
+  </div>
+</body>
+</html>
