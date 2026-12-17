@@ -15,7 +15,7 @@ the implementation checkpoints rather than manufactured timestamps or file count
 | 7 | Symptom form, submission feedback, and draft preservation | 93 backend tests passed; Edge form, failure recovery, and mobile checks passed | Complete |
 | 8 | Severity line chart and accessible daily averages table | 93 backend tests passed; chart/API value comparisons and responsive browser checks passed | Complete |
 | 9 | Browser regression tests and security hardening | 99 Python tests and 15 browser tests passed locally; CI configured | Complete |
-| 10 | Final README, API examples, decisions, AI disclosure, and demo guide | Reproduce setup instructions and review every assessment requirement | Pending |
+| 10 | Final README, API examples, decisions, AI disclosure, and demo guide | Fresh install and demo commands verified; 102 Python and 15 browser tests passed; requirements reviewed | Complete |
 
 ## Definition of done
 
@@ -24,3 +24,16 @@ the implementation checkpoints rather than manufactured timestamps or file count
 - The repository contains source and instructions, with no secrets or patient databases.
 - Documentation reports actual verification and AI assistance accurately.
 - The presenter can explain the main request, storage, and visualization paths.
+
+## Final verification
+
+- Installed the declared Python dependencies into a fresh isolated virtual environment.
+- Ran all 102 Python tests successfully in that environment.
+- Seeded nine fictional logs, repeated the command without changes, rendered the
+  page, and retrieved the sample history.
+- Ran all 15 browser tests successfully using the real demo command as the fixture.
+- Executed the recording guide's invalid-input PowerShell commands against a
+  running server: both returned HTTP 400 with the expected JSON errors.
+- Checked local documentation links, tracked file exclusions, and repository visibility.
+- Confirmed hosted CI passed for checkpoint 9. The final push must trigger its own run.
+- Recording, personal rehearsal, the final push, and portal submission remain user actions.

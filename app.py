@@ -7,6 +7,7 @@ from flask import Flask, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 
 import db
+from demo import seed_demo
 from validation import validate_entry, validate_patient_id
 
 
@@ -21,6 +22,7 @@ def create_app(test_config=None):
 
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)
     db.init_app(app)
+    app.cli.add_command(seed_demo)
 
     @app.get("/")
     def index():
