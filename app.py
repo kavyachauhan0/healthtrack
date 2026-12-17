@@ -7,7 +7,7 @@ from flask import Flask, jsonify, request
 from werkzeug.exceptions import HTTPException
 
 import db
-from validation import validate_entry
+from validation import validate_entry, validate_patient_id
 
 
 def create_app(test_config=None):
@@ -32,6 +32,14 @@ def create_app(test_config=None):
             return jsonify(error=str(error)), 400
         saved = db.insert_log(entry)
         return jsonify(message="Symptom entry saved.", log=saved), 201
+
+    @app.get("/api/patients/<patient_id>/logs")
+    def list_logs(patient_id):
+        try:
+            patient_id = validate_patient_id(patient_id)
+        except ValueError as error:
+            return jsonify(error=str(error)), 400
+        return jsonify(patient_id=patient_id, logs=db.get_logs(patient_id))
 
     @app.errorhandler(HTTPException)
     def http_error(error):

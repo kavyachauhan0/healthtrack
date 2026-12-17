@@ -6,9 +6,10 @@ averages over the last 30 days.
 
 ## Current checkpoint
 
-**3 of 10 - validated symptom submission API.** `POST /api/logs` now
-validates and saves entries with clear JSON success and error responses. The
-patient history endpoint and browser interface arrive in later checkpoints.
+**4 of 10 - patient history API.** Entries can now be saved and retrieved for
+one patient in ascending timestamp order. All three mandatory database/API
+requirements are implemented and tested. Trends and the browser interface arrive
+in the following checkpoints.
 
 See [the build plan](docs/BUILD_PLAN.md) for the ten implementation checkpoints.
 
@@ -52,9 +53,10 @@ avoids changing PowerShell execution policy or activating the environment.
 ```
 
 The server uses `http://127.0.0.1:5000` and creates
-`instance/healthtrack.sqlite3` automatically. At checkpoint 3, the submission
-API is available, but the browser interface has not been added yet; visiting `/`
-still returns 404. Use the API example below to submit an entry.
+`instance/healthtrack.sqlite3` automatically. At checkpoint 4, submission and
+history APIs are available, but the browser interface has not been added yet;
+visiting `/` still returns 404. Use the API examples below to save and retrieve
+entries.
 
 Run the current automated tests in another terminal:
 
@@ -62,12 +64,12 @@ Run the current automated tests in another terminal:
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-The suite has **66 passing tests**: 22 database tests and 44 submission API
-tests. It checks persistence across app instances, safe schema reinitialization,
-constraints, rollback, connection cleanup, valid submissions, missing fields,
-blank descriptions, severity types and boundaries, timestamps, malformed JSON,
-request size limits, and safe database error responses. Tests use disposable
-SQLite files and never read or modify the local patient journal.
+The suite has **79 passing tests**: 22 database tests, 44 submission API
+tests, and 13 history tests. Coverage includes storage, validation, rollback,
+connection cleanup, five uniquely timestamped logs surviving a restart,
+chronological ordering, tied timestamps, patient filtering, empty histories,
+and safe database errors. Tests use disposable SQLite files and never read or
+modify the local patient journal.
 
 ## Submit a symptom entry
 
@@ -130,10 +132,49 @@ Errors use an `error` field. For example, severity 11 returns HTTP 400:
 Invalid submissions do not write any entries. Inserts use bound SQL parameters
 and a transaction; the success response is sent only after the write commits.
 
+## Retrieve patient history
+
+`GET /api/patients/<patient_id>/logs` returns all entries for that patient in
+ascending timestamp order. With the server running:
+
+```powershell
+$history = Invoke-RestMethod -Uri "http://127.0.0.1:5000/api/patients/patient-001/logs"
+$history.logs | Format-Table timestamp, description, severity
+```
+
+A successful request returns HTTP **200**:
+
+```json
+{
+  "patient_id": "patient-001",
+  "logs": [
+    {
+      "id": 1,
+      "patient_id": "patient-001",
+      "description": "Mild headache after lunch",
+      "severity": 3,
+      "timestamp": "2026-12-17T09:00:00.000000Z"
+    }
+  ]
+}
+```
+
+- Results contain only the requested patient's entries. Patient IDs are case-sensitive.
+- The oldest entry comes first; the newest appears at the bottom.
+- UTC normalization makes different timezone offsets sort by actual observation time.
+- Entries may share a timestamp. Their IDs break ties in insertion order.
+- A valid patient ID with no entries returns `{"patient_id": "new-patient", "logs": []}`.
+- An invalid ID returns HTTP 400 with a JSON error. A database failure returns 503.
+
+The retrieval query uses a bound patient ID parameter. The history integration
+test submits five entries with distinct timestamps out of order, adds another
+patient's entry, restarts the application, and verifies the complete sorted
+response and patient filtering.
+
 ## Database design
 
 - `app.py`: `create_app()` configures Flask, initializes storage, and registers
-  the submission route and JSON error handlers. Tests can use a separate database.
+  submission and history routes plus JSON error handlers. Tests use a separate database.
 - `validation.py`: validates and normalizes request fields before any writes.
 - `schema.sql`: one `symptom_logs` table with an integer primary key, patient ID,
   description, severity, and timestamp. `NOT NULL` and `CHECK` constraints protect
@@ -142,13 +183,15 @@ and a transaction; the success response is sent only after the write commits.
 - `db.py`: opens one SQLite connection per application context and closes it
   automatically at teardown. Flask creates that context for each request.
   Schema initialization uses `IF NOT EXISTS` and preserves existing entries.
+  Storage helpers insert entries atomically and retrieve ordered patient history.
 - `tests/`: pytest fixtures create isolated databases and verify storage behavior.
 
 Timestamps use fixed-width UTC ISO 8601 text, for example
 `2026-12-17T09:00:00.000000Z`, so text sorting is chronological. The timestamp
 helper requires timezone-aware values. The API validates and normalizes inputs
-before writing them; database constraints provide an additional layer of protection. Schema migrations would be needed if the table structure
-changes after release; `IF NOT EXISTS` only initializes missing objects.
+before writing them; database constraints provide an additional layer of
+protection. Schema migrations would be needed if the table structure changes
+after release; `IF NOT EXISTS` only initializes missing objects.
 
 ## Repository conventions
 
@@ -161,10 +204,10 @@ changes after release; `IF NOT EXISTS` only initializes missing objects.
 ## AI usage
 
 OpenAI Codex was used for planning, repository configuration, the Flask
-application factory, SQLite storage, submission API, input validation, automated
-tests, and documentation. During assisted development, all 66 tests were executed
-successfully, covering persistence, rollback, invalid requests, timestamp
-normalization, parameterized storage, and database error responses. Staged Git
-contents were also inspected. No personal manual review by the submitter is
-claimed here. This section will be updated as implementation and verification
-progress.
+application factory, SQLite storage, submission and history APIs, input
+validation, automated tests, and documentation. During assisted development,
+all 79 tests were executed successfully, covering persistence, rollback, invalid
+requests, timestamp normalization, ordered patient history, patient filtering,
+parameterized queries, and database error responses. Staged Git contents were
+also inspected. No personal manual review by the submitter is claimed here.
+This section will be updated as implementation and verification progress.

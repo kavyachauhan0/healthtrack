@@ -51,3 +51,13 @@ def insert_log(entry):
             (entry["patient_id"], entry["description"], entry["severity"], entry["timestamp"]),
         )
     return {"id": cursor.lastrowid, **entry}
+
+
+def get_logs(patient_id):
+    """Return one patient's full history, oldest first, with stable timestamp ties."""
+    rows = get_db().execute(
+        "SELECT id, patient_id, description, severity, timestamp FROM symptom_logs "
+        "WHERE patient_id = ? ORDER BY timestamp ASC, id ASC",
+        (patient_id,),
+    ).fetchall()
+    return [dict(row) for row in rows]
