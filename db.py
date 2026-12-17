@@ -39,3 +39,15 @@ def init_app(app):
     app.teardown_appcontext(close_db)
     with app.app_context():
         init_db()
+
+
+def insert_log(entry):
+    """Commit a validated entry atomically, using bound SQL parameters."""
+    connection = get_db()
+    with connection:
+        cursor = connection.execute(
+            "INSERT INTO symptom_logs (patient_id, description, severity, timestamp) "
+            "VALUES (?, ?, ?, ?)",
+            (entry["patient_id"], entry["description"], entry["severity"], entry["timestamp"]),
+        )
+    return {"id": cursor.lastrowid, **entry}

@@ -6,9 +6,9 @@ averages over the last 30 days.
 
 ## Current checkpoint
 
-**2 of 10 - database foundation.** The Flask application factory now creates
-and opens a persistent SQLite journal. Database constraints and lifecycle tests
-are implemented. The symptom API and interface arrive in subsequent checkpoints.
+**3 of 10 - validated symptom submission API.** `POST /api/logs` now
+validates and saves entries with clear JSON success and error responses. The
+patient history endpoint and browser interface arrive in later checkpoints.
 
 See [the build plan](docs/BUILD_PLAN.md) for the ten implementation checkpoints.
 
@@ -52,9 +52,9 @@ avoids changing PowerShell execution policy or activating the environment.
 ```
 
 The server uses `http://127.0.0.1:5000` and creates
-`instance/healthtrack.sqlite3` automatically. At checkpoint 2, no HTTP routes or
-interface are registered yet, so visiting `/` returns 404. Starting the app
-initializes storage; the next checkpoints add the API and interface.
+`instance/healthtrack.sqlite3` automatically. At checkpoint 3, the submission
+API is available, but the browser interface has not been added yet; visiting `/`
+still returns 404. Use the API example below to submit an entry.
 
 Run the current automated tests in another terminal:
 
@@ -62,16 +62,79 @@ Run the current automated tests in another terminal:
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-The database suite has **22 passing tests**. It checks persistence of five
-uniquely timestamped entries across app instances, safe schema reinitialization,
-invalid records, severity boundaries, transaction rollback, database isolation,
-connection cleanup, and UTC timestamp normalization. Tests use disposable SQLite
-files and never read or modify the local patient journal.
+The suite has **66 passing tests**: 22 database tests and 44 submission API
+tests. It checks persistence across app instances, safe schema reinitialization,
+constraints, rollback, connection cleanup, valid submissions, missing fields,
+blank descriptions, severity types and boundaries, timestamps, malformed JSON,
+request size limits, and safe database error responses. Tests use disposable
+SQLite files and never read or modify the local patient journal.
+
+## Submit a symptom entry
+
+`POST /api/logs` accepts a JSON object. With the server running, open a second
+PowerShell terminal:
+
+```powershell
+$entry = @{
+    patient_id = "patient-001"
+    description = "Mild headache after lunch"
+    severity = 3
+} | ConvertTo-Json
+
+Invoke-RestMethod -Uri "http://127.0.0.1:5000/api/logs" `
+    -Method Post -ContentType "application/json" -Body $entry
+```
+
+A successful request returns HTTP **201** and JSON in this shape (the ID and
+timestamp are generated for the actual entry):
+
+```json
+{
+  "message": "Symptom entry saved.",
+  "log": {
+    "id": 1,
+    "patient_id": "patient-001",
+    "description": "Mild headache after lunch",
+    "severity": 3,
+    "timestamp": "2026-12-17T09:00:00.000000Z"
+  }
+}
+```
+
+| Field | Rule |
+| --- | --- |
+| `patient_id` | Required string; 1-64 letters, numbers, hyphens, or underscores; case-sensitive |
+| `description` | Required string; 1-1,000 characters after trimming whitespace |
+| `severity` | Required JSON integer from 1 to 10; strings, decimals, and booleans are rejected |
+| `timestamp` | Optional ISO 8601 date-time with a timezone, such as `2025-12-01T15:30:00+05:30`; must not be in the future |
+
+Surrounding whitespace is trimmed from patient IDs and descriptions. Omit
+`timestamp` to use the server's current UTC time. Supplied timestamps are
+normalized to UTC before storage.
+
+| HTTP status | Meaning |
+| --- | --- |
+| 201 | Entry committed successfully |
+| 400 | Invalid fields or malformed JSON |
+| 405 | This URL was called with an unsupported HTTP method |
+| 413 | Request body exceeds the 16 KB limit |
+| 415 | Request is not JSON |
+| 503 | Database operation failed; a safe error is returned |
+
+Errors use an `error` field. For example, severity 11 returns HTTP 400:
+
+```json
+{"error": "Severity must be a whole number from 1 to 10."}
+```
+
+Invalid submissions do not write any entries. Inserts use bound SQL parameters
+and a transaction; the success response is sent only after the write commits.
 
 ## Database design
 
-- `app.py`: `create_app()` configures Flask and initializes storage. Tests can
-  provide a different database path without changing application code.
+- `app.py`: `create_app()` configures Flask, initializes storage, and registers
+  the submission route and JSON error handlers. Tests can use a separate database.
+- `validation.py`: validates and normalizes request fields before any writes.
 - `schema.sql`: one `symptom_logs` table with an integer primary key, patient ID,
   description, severity, and timestamp. `NOT NULL` and `CHECK` constraints protect
   required fields, description length, and severity. An index on patient ID,
@@ -83,9 +146,8 @@ files and never read or modify the local patient journal.
 
 Timestamps use fixed-width UTC ISO 8601 text, for example
 `2026-12-17T09:00:00.000000Z`, so text sorting is chronological. The timestamp
-helper requires timezone-aware values. The upcoming API will validate and
-normalize inputs before writing them; the database constraints are an additional
-layer of protection. Schema migrations would be needed if the table structure
+helper requires timezone-aware values. The API validates and normalizes inputs
+before writing them; database constraints provide an additional layer of protection. Schema migrations would be needed if the table structure
 changes after release; `IF NOT EXISTS` only initializes missing objects.
 
 ## Repository conventions
@@ -98,10 +160,11 @@ changes after release; `IF NOT EXISTS` only initializes missing objects.
 
 ## AI usage
 
-OpenAI Codex was used for project planning, repository configuration, the Flask
-application factory, SQLite schema and connection handling, automated database
-tests, and documentation. During assisted development, all 22 database tests
-were executed successfully, including persistence, rollback, and constraint
-checks. Configuration and staged Git contents were also inspected. No personal
-manual review by the submitter is claimed here. This section will be updated as
-implementation and verification progress.
+OpenAI Codex was used for planning, repository configuration, the Flask
+application factory, SQLite storage, submission API, input validation, automated
+tests, and documentation. During assisted development, all 66 tests were executed
+successfully, covering persistence, rollback, invalid requests, timestamp
+normalization, parameterized storage, and database error responses. Staged Git
+contents were also inspected. No personal manual review by the submitter is
+claimed here. This section will be updated as implementation and verification
+progress.

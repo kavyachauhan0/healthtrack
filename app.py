@@ -1,22 +1,52 @@
-"""Create the Flask application and initialize its local journal database."""
+"""Create the application and expose the symptom entry API."""
 
+import sqlite3
 from pathlib import Path
 
-from flask import Flask
+from flask import Flask, jsonify, request
+from werkzeug.exceptions import HTTPException
 
 import db
+from validation import validate_entry
 
 
 def create_app(test_config=None):
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_mapping(
         DATABASE=str(Path(app.instance_path) / "healthtrack.sqlite3"),
+        MAX_CONTENT_LENGTH=16 * 1024,
     )
     if test_config is not None:
         app.config.update(test_config)
 
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)
     db.init_app(app)
+
+    @app.post("/api/logs")
+    def create_log():
+        if not request.is_json:
+            return jsonify(error="Send the entry as application/json."), 415
+        try:
+            entry = validate_entry(request.get_json())
+        except ValueError as error:
+            return jsonify(error=str(error)), 400
+        saved = db.insert_log(entry)
+        return jsonify(message="Symptom entry saved.", log=saved), 201
+
+    @app.errorhandler(HTTPException)
+    def http_error(error):
+        if request.path.startswith("/api/"):
+            response = error.get_response()
+            response.data = app.json.dumps({"error": error.description})
+            response.content_type = "application/json"
+            return response
+        return error
+
+    @app.errorhandler(sqlite3.Error)
+    def database_error(error):
+        app.logger.exception("Database operation failed")
+        return jsonify(error="The journal is temporarily unavailable. Please try again."), 503
+
     return app
 
 

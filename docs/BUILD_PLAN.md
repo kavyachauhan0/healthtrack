@@ -8,7 +8,7 @@ the implementation checkpoints rather than manufactured timestamps or file count
 | --- | --- | --- | --- |
 | 1 | Project foundation: dependencies, editor settings, ignored files, and initial README | Parse configuration, check dependency versions, and inspect Git contents | Complete |
 | 2 | SQLite schema, application factory, and connection lifecycle | 22 database tests passed, including persistence and rollback checks | Complete |
-| 3 | Create symptom entry API and input validation | Valid entry, blank text, invalid severity, and malformed input tests | Pending |
+| 3 | Create symptom entry API and input validation | 44 API tests passed; 66 tests passed overall | Complete |
 | 4 | Patient history API with chronological ordering | Five distinct timestamps, patient filtering, and ordering tests | Pending |
 | 5 | Thirty-day daily average API | Boundary dates, multiple entries per day, and missing-day tests | Pending |
 | 6 | Responsive journal layout, patient selection, and history table | Browser check of populated and empty journals | Pending |
