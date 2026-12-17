@@ -7,7 +7,7 @@ the implementation checkpoints rather than manufactured timestamps or file count
 | # | Commit scope | Verification before push | Status |
 | --- | --- | --- | --- |
 | 1 | Project foundation: dependencies, editor settings, ignored files, and initial README | Parse configuration, check dependency versions, and inspect Git contents | Complete |
-| 2 | SQLite schema, application factory, and connection lifecycle | Isolated database tests and persistence checks | Pending |
+| 2 | SQLite schema, application factory, and connection lifecycle | 22 database tests passed, including persistence and rollback checks | Complete |
 | 3 | Create symptom entry API and input validation | Valid entry, blank text, invalid severity, and malformed input tests | Pending |
 | 4 | Patient history API with chronological ordering | Five distinct timestamps, patient filtering, and ordering tests | Pending |
 | 5 | Thirty-day daily average API | Boundary dates, multiple entries per day, and missing-day tests | Pending |
