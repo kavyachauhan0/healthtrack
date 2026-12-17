@@ -9,7 +9,8 @@ then explain it naturally in your own words.
 - Complete the README setup, run `seed-demo`, and start Flask.
 - Open the app and select `demo-patient`. Keep a second terminal ready.
 - Open `schema.sql`, `app.py`, `validation.py`, `db.py`, and `static/app.js` in your editor.
-- Run the Python tests once. Review [CODE_MAP.md](CODE_MAP.md), especially the save path.
+- Review [CODE_MAP.md](CODE_MAP.md), especially the save path. Optionally run the
+  tests before recording; running pytest live is not required by the video brief.
 - Open the repository's Actions tab and check that the latest push passed.
 - Check microphone, screen-share selection, webcam, and recording permissions.
 - Practice the server-stop/restart failure demo once before recording.
@@ -36,7 +37,7 @@ the summary. Rehearsal entries will naturally change the journal and its average
 | 2:50-3:40 | Chart and View daily averages | One point per recorded UTC date; multiple entries are averaged; missing days have no value. Exact values/counts are accessible in a table. |
 | 3:40-4:40 | Failed save and recovery | Stop Flask, attempt a save, show the error and retained draft, restart Flask, refresh/check, and save successfully. |
 | 4:40-5:05 | Switch to a fresh ID, then return | Histories stay separate and empty journals have a clear state. Clear or save any draft before switching. |
-| 5:05-5:35 | Terminal test result / Actions | Mention 102 Python tests and 15 browser tests covering persistence, validation, filtering, averages, and failures. |
+| 5:05-5:35 | Optional: pre-run test result / Actions | Briefly mention automated coverage, or use this time to explain the main workflow. Live test execution is optional. |
 | 5:35-7:25 | Main code | Use the brief walkthrough below; explain why the structure fits this small app. |
 | 7:25-7:45 | README AI usage and scope | Disclose Codex assistance, say what you personally checked, and explain that auth/deployment were outside the brief. |
 
@@ -111,7 +112,7 @@ A simple explanation of the save path:
 - [ ] I tried invalid description and severity inputs and checked the errors.
 - [ ] I tried a failed save, confirmed the draft remained, and recovered.
 - [ ] I reviewed the README AI usage disclosure and added any personal changes/checks accurately.
-- [ ] I pushed all ten planned commits and checked the final Actions run.
+- [ ] I pushed all implementation and follow-up commits and checked the latest Actions run.
 - [ ] I checked that the repository opens publicly and contains no local database or secrets.
 - [ ] My recording shows the running app, my narration, webcam, and 1-2 minute code walkthrough.
 - [ ] The recording is at most 10 minutes and 250 MB.

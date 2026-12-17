@@ -6,7 +6,6 @@
   --line: #e5e5dc;
   --accent: #65455d;
   --accent-soft: #efe8ed;
-  --green: #56705a;
   --green-soft: #edf2e9;
   color-scheme: light;
   --on-accent: #ffffff;
@@ -230,7 +229,6 @@ input[type="datetime-local"] { font-size: 16px; min-width: 0; min-height: 42px; 
 .chart-point { fill: var(--surface); stroke: var(--accent); stroke-width: 2.5; }
 .chart-point:hover { fill: var(--accent); }
 .chart-empty { position: absolute; inset: 10% 20px 15%; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; font-size: 16px; color: var(--secondary); line-height: 1.8; pointer-events: none; }
-.chart-empty span { color: var(--muted); font-size: 13px; }
 .chart-caption { border-top: 1px solid var(--line); padding-top: 17px; margin: 14px 0 0; font-size: 12px; line-height: 1.8; color: var(--muted); }
 .daily-details { margin-top: 15px; font-size: 13px; color: var(--secondary); }
 .daily-details summary { width: fit-content; }

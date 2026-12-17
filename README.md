@@ -107,8 +107,8 @@ Browser table/chart <- history + daily-average JSON <- SQLite queries
 **102 Python tests and 15 browser tests passed locally.** A fresh Python virtual
 environment was installed from the declared requirements; its 102 tests, demo seed,
 seed rerun, page render, and sample-history retrieval passed. Browser tests used
-Microsoft Edge, isolated fictional data, and desktop/mobile layouts. The prior
-checkpoint also passed hosted GitHub Actions; check the final run after pushing.
+Microsoft Edge, isolated fictional data, and desktop/mobile layouts. The hosted
+GitHub Actions workflow has also passed; check the latest run after pushing.
 
 Optional browser tests need Node.js 20+:
 
@@ -164,7 +164,7 @@ Verification during assisted development included 102 Python tests, 15 browser
 tests, a fresh-environment installation, persistence and rollback checks, UTC and
 average calculations, failure recovery, responsive screenshots, and inspection of
 Git contents. Browser validation, text encoding, styling, and non-JSON error
-handling were corrected during verification. The hosted checkpoint-9 CI run was
+handling were corrected during verification. The hosted CI workflow was
 also confirmed successful. The presenter must complete their own setup and
 rehearsal checklist in the demo guide; these automated results do not claim that
 personal review has already happened.
