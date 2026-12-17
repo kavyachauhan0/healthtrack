@@ -67,6 +67,24 @@ def create_app(test_config=None):
         app.logger.exception("Database operation failed")
         return jsonify(error="The journal is temporarily unavailable. Please try again."), 503
 
+    @app.errorhandler(500)
+    def server_error(error):
+        return jsonify(error="Something went wrong. Please try again."), 500
+
+    @app.after_request
+    def response_headers(response):
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "same-origin"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; script-src 'self'; style-src 'self'; "
+            "img-src 'self'; connect-src 'self'; object-src 'none'; "
+            "base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+        )
+        if request.path == "/" or request.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
     return app
 
 

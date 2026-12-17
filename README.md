@@ -6,11 +6,10 @@ averages over the last 30 days.
 
 ## Current checkpoint
 
-**8 of 10 - severity chart and daily averages.** Patients can record
-symptoms, review chronological history, and visualize daily severity over the
-last 30 UTC dates. An accessible daily averages table provides exact values.
-All requested functional features are implemented; regression tests, hardening,
-and final submission documentation remain in checkpoints 9 and 10.
+**9 of 10 - regression tests and security hardening.** All requested
+features are implemented. The repository now includes repeatable browser tests,
+security response checks, and a GitHub Actions workflow. Final setup review,
+submission documentation, and the demo guide remain in checkpoint 10.
 
 See [the build plan](docs/BUILD_PLAN.md) for the ten implementation checkpoints.
 
@@ -64,12 +63,44 @@ Run the current automated tests in another terminal:
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-The suite has **93 passing tests**: 22 database tests, 44 submission API
-tests, 13 history tests, and 14 trends tests. Coverage includes storage,
-validation, rollback, persistence across restarts, chronological ordering,
-patient filtering, UTC calendar windows, leap years, daily and overall averages,
-missing days, and safe errors. Tests use disposable SQLite files and never read
-or modify the local patient journal.
+The Python suite has **99 passing tests**: 22 database tests, 44 submission
+API tests, 13 history tests, 14 trends tests, and 6 security tests. Coverage
+includes storage, validation, persistence, ordering, averages, date boundaries,
+response headers, caching, and safe error messages. Tests use disposable SQLite
+files and never read or modify the local patient journal.
+
+### Optional browser tests
+
+Node.js 20+ is needed only for these tests. The application itself runs with
+Python. From the repository directory:
+
+```powershell
+npm ci --ignore-scripts
+npx playwright install chromium
+npm run test:ui
+```
+
+After `npm ci --ignore-scripts`, you can use Microsoft Edge already installed
+on Windows in place of the Chromium download:
+
+```powershell
+$env:PLAYWRIGHT_CHANNEL = "msedge"
+npm run test:ui
+```
+
+The browser suite has **15 passing tests**, verified locally with Microsoft Edge.
+Playwright starts its own server on port 5056 and uses a separate temporary
+SQLite database containing fictional fixtures. The regular app can keep running
+on port 5000. Browser results and failure traces are written to ignored
+`test-results/` files. The configuration uses the project's `.venv` Python when
+available, otherwise `python` from PATH.
+
+### Continuous integration
+
+`.github/workflows/tests.yml` runs Python and browser tests on pushes to `main`
+and on pull requests. It uses Python 3.13, Node.js 24, and Chromium, with read-only
+repository permissions. Check GitHub's **Actions** tab after pushing. The local
+results above do not claim that a hosted run has already passed.
 
 ## Use the journal
 
@@ -118,8 +149,8 @@ preservation, and recovery. Chart checks compared plotted positions, point
 labels, daily table values, and counts with the API; they also covered missing
 days, single-day and older histories, refresh after saving, and error recovery.
 Desktop and mobile screenshots were visually inspected. Checks used a separate
-temporary database. The reusable browser regression suite is introduced in
-checkpoint 9.
+temporary database. Repeatable tests are in `tests/browser/` and can be run
+with the commands above.
 
 ## Submit a symptom entry
 
@@ -171,6 +202,7 @@ normalized to UTC before storage.
 | 405 | This URL was called with an unsupported HTTP method |
 | 413 | Request body exceeds the 16 KB limit |
 | 415 | Request is not JSON |
+| 500 | Unexpected server error; internal details are omitted |
 | 503 | Database operation failed; a safe error is returned |
 
 Errors use an `error` field. For example, severity 11 returns HTTP 400:
@@ -295,6 +327,21 @@ after release; `IF NOT EXISTS` only initializes missing objects.
   request states. No charting library is needed for this small 30-day plot.
 - `static/favicon.svg`: local brand icon.
 
+## Security and scope
+
+- Required fields are validated before writes, with database constraints as a
+  second layer and a 16 KB request body limit.
+- SQL queries bind input parameters. Descriptions render using `textContent`.
+- A Content Security Policy restricts scripts, styles, images, and connections to
+  this server; framing and plugin objects are blocked. MIME sniffing is disabled.
+- Journal pages and API responses use `Cache-Control: no-store`, including errors.
+- Unexpected server errors return generic JSON messages; details stay in server logs.
+- Secrets, local databases, environments, test traces, and generated files are ignored.
+
+Patient IDs select journals; they do not authenticate users. Authentication is
+excluded by the assessment brief. This application targets local assessment
+with fictional records rather than access-controlled clinical use.
+
 ## Repository conventions
 
 - Make one focused commit per implementation checkpoint and validate its changes.
@@ -306,12 +353,13 @@ after release; `IF NOT EXISTS` only initializes missing objects.
 ## AI usage
 
 OpenAI Codex was used for planning, repository configuration, the Flask
-application factory, SQLite storage, JSON APIs, input validation, the journal
-interface, symptom form, SVG chart, automated tests, and documentation. During
-assisted development, all 93 backend tests passed. Browser checks verified
-submissions, invalid inputs, network/server failures, drafts, patient switching,
-ordering, recovery, and responsive layouts. Chart points and the daily averages
-table were compared with API values; empty, single-day, missing-day, and older
-histories were checked. Screenshots and staged Git contents were inspected.
-No personal manual review by the submitter is claimed here. This section will
-be updated as implementation and verification progress.
+application factory, SQLite storage, JSON APIs, validation, the interface,
+form, SVG chart, security headers, test suites, CI configuration, and
+documentation. During assisted development, all **99 Python tests and 15 browser
+tests passed locally**. Browser checks used Microsoft Edge and isolated fictional
+records. Invalid requests, failures, draft preservation, ordering, chart values,
+responsive layouts, request locking, keyboard access, and timeouts were checked.
+Screenshots, the package lockfile, workflow configuration, and staged Git contents
+were inspected. The first hosted CI run remains to be checked after pushing.
+No personal manual review by the submitter is claimed here. This section will be
+updated during final verification.
